@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Parking Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --concrete: #e4e6e8;
+    --surface: #ffffff;
+    --ink: #1c2633;
+    --ink-soft: #5b6672;
+    --rule: #c9ced3;
+    --sign-blue: #1f4e9c;
+    --sign-blue-dark: #173b77;
+    --asphalt: #3b4148;
+    --paint: #f2f2ee;
+
+    --level-0: #2f7d4a;
+    --level-1: #d9822b;
+    --level-2: #7b4fa0;
+    --level-3: #1e8c86;
+
+    --error: #a8261e;
+    --error-bg: #fbeceb;
+    --ok: #1d6b3c;
+    --ok-bg: #e7f4ec;
+
+    --step-0: 1rem;
+    --step-1: 1.25rem;
+    --step-2: 1.563rem;
+    --step-3: 1.953rem;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: "Atkinson Hyperlegible", "Segoe UI", Arial, sans-serif;
+    font-size: var(--step-0);
+    line-height: 1.5;
+    color: var(--ink);
+    background: var(--concrete);
+  }
+
+  :focus-visible { outline: 3px solid var(--sign-blue); outline-offset: 2px; }
+
+  .masthead {
+    background: var(--surface);
+    border-bottom: 1px solid var(--rule);
+  }
+  .top-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 20px 20px 0;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .p-sign {
+    width: 48px;
+    height: 48px;
+    flex: none;
+    background: var(--sign-blue);
+    color: #fff;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .brand h1 { margin: 0; font-size: var(--step-2); line-height: 1.2; }
+  .brand p { margin: 2px 0 0; color: var(--ink-soft); font-size: 0.95rem; }
+
+  .directory {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.95rem;
+  }
+  .directory li { display: flex; align-items: center; gap: 8px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex: none; }
+  .directory strong { font-weight: 700; }
+  .directory .totals { display: block; margin-left: auto; color: var(--ink-soft); }
+  .directory .totals strong { color: var(--ink); }
+
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 16px;
+  }
+  .tabs button {
+    font: inherit;
+    font-size: 0.95rem;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    padding: 10px 12px 9px;
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+  .tabs button:hover { color: var(--ink); }
+  .tabs button[aria-selected="true"] {
+    color: var(--sign-blue);
+    border-bottom-color: var(--sign-blue);
+    font-weight: 700;
+  }
+
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  .panel[hidden] { display: none; }
+  .panel h2 { margin: 0 0 4px; font-size: var(--step-1); }
+  .panel .lead { margin: 0 0 22px; color: var(--ink-soft); max-width: 60ch; }
+
+  .sheet {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    padding: 24px;
+  }
+
+  .field { margin-bottom: 22px; }
+  .field > label, .field > .label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .hint { display: block; font-weight: 400; color: var(--ink-soft); font-size: 0.9rem; }
+
+  input[type=text] {
+    font: inherit;
+    width: 100%;
+    max-width: 320px;
+    padding: 10px 12px;
+    border: 1px solid #9aa3ad;
+    border-radius: 4px;
+    background: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  input[type=text]::placeholder { text-transform: none; letter-spacing: 0; color: #8a939c; }
+
+  .choices { display: flex; flex-wrap: wrap; gap: 10px; }
+  .choice { position: relative; }
+  .choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .choice span {
+    display: block;
+    min-width: 128px;
+    padding: 10px 14px;
+    border: 1px solid #9aa3ad;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .choice small { display: block; color: var(--ink-soft); font-size: 0.875rem; }
+  .choice input:checked + span { border-color: var(--sign-blue); box-shadow: inset 0 0 0 2px var(--sign-blue); }
+  .choice input:focus-visible + span { outline: 3px solid var(--sign-blue); outline-offset: 2px; }
+  .choice input:disabled + span { opacity: 0.45; cursor: not-allowed; }
+
+  .choice.level span { border-left-width: 8px; min-width: 160px; }
+
+  .btn {
+    font: inherit;
+    font-weight: 700;
+    background: var(--sign-blue);
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    padding: 11px 20px;
+    cursor: pointer;
+  }
+  .btn:hover { background: var(--sign-blue-dark); }
+  .btn.quiet { background: #fff; color: var(--sign-blue); border: 1px solid var(--sign-blue); }
+  .btn.quiet:hover { background: #eef3fb; }
+
+  .msg { margin-top: 18px; padding: 10px 14px; border-radius: 4px; border-left: 4px solid; max-width: 60ch; }
+  .msg:empty { display: none; }
+  .msg.error { background: var(--error-bg); color: var(--error); border-color: var(--error); }
+  .msg.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+
+  .plate {
+    display: inline-block;
+    padding: 1px 8px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    background: #fff;
+    color: var(--ink);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  .level-block { margin-bottom: 30px; }
+  .level-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .level-head h3 { margin: 0; font-size: var(--step-1); }
+  .level-head p { margin: 0; color: var(--ink-soft); }
+  .level-tag { width: 6px; align-self: stretch; border-radius: 2px; }
+
+  .lot {
+    background: var(--asphalt);
+    border-radius: 6px;
+    padding: 14px 14px;
+    overflow-x: auto;
+  }
+  .bays {
+    display: grid;
+    grid-template-columns: repeat(10, minmax(78px, 1fr));
+    border-left: 2px solid var(--paint);
+  }
+  .bay {
+    position: relative;
+    height: 88px;
+    border-right: 2px solid var(--paint);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 4px;
+  }
+  .bays.top .bay { border-bottom: 2px solid var(--paint); }
+  .bays.bottom .bay { border-top: 2px solid var(--paint); flex-direction: column-reverse; }
+  .bay .no { color: var(--paint); font-weight: 700; font-size: 0.9rem; opacity: 0.85; }
+  .bay .plate { font-size: 0.8rem; padding: 1px 5px; }
+  .bay.just-parked .plate { animation: settle 1.2s ease-out 1; }
+  .aisle {
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--paint);
+    opacity: 0.7;
+    font-size: 0.85rem;
+  }
+  .aisle span {
+    flex: 1;
+    border-top: 2px dashed rgba(242, 242, 238, 0.55);
+  }
+  .aisle em { font-style: normal; padding: 0 12px; }
+
+  @keyframes settle {
+    0% { box-shadow: 0 0 0 0 rgba(255, 214, 64, 0.95); }
+    100% { box-shadow: 0 0 0 10px rgba(255, 214, 64, 0); }
+  }
+
+  .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 28px; align-items: start; }
+
+  .found {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+  }
+  .found[hidden] { display: none; }
+  .found p { margin: 0 0 16px; }
+
+  .ticket {
+    background: #fbfaf6;
+    border: 1px solid #d8d4c8;
+    border-top: 3px dashed #b9b3a3;
+    padding: 18px 20px 20px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.95rem;
+    color: #262626;
+  }
+  .ticket[hidden] { display: none; }
+  .ticket h3 { margin: 0 0 12px; text-align: center; font-size: 1rem; letter-spacing: 0.08em; }
+  .ticket .line { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .ticket .sum { border-top: 1px dashed #9b9586; margin-top: 8px; padding-top: 8px; font-weight: bold; font-size: 1.05rem; }
+  .ticket .bye { text-align: center; margin: 14px 0 0; font-size: 0.85rem; color: #555; }
+
+  .results { margin-top: 20px; }
+  .visit { padding: 14px 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: 130px 1fr; gap: 4px 16px; }
+  .visit:last-child { border-bottom: 1px solid var(--rule); }
+  .visit dt { color: var(--ink-soft); }
+  .visit dd { margin: 0; }
+
+  .figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 40px;
+    margin: 0 0 22px;
+  }
+  .figures div { color: var(--ink-soft); font-size: 0.95rem; }
+  .figures strong { display: block; font-size: var(--step-2); color: var(--ink); line-height: 1.2; }
+  .figures .money strong { color: var(--sign-blue); }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  th { font-weight: 700; border-bottom: 2px solid var(--ink); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .status-parked { color: var(--sign-blue); font-weight: 700; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.9rem;
+    padding: 12px;
+    border: 1px solid #9aa3ad;
+    border-radius: 4px;
+    resize: vertical;
+    margin-bottom: 14px;
+  }
+  .steps { margin: 0 0 18px; padding-left: 20px; max-width: 60ch; }
+  .steps li { margin-bottom: 4px; }
+
+  .empty { color: var(--ink-soft); margin: 0; }
+
+  @media (max-width: 760px) {
+    .two-col { grid-template-columns: 1fr; }
+    .bays { grid-template-columns: repeat(5, minmax(60px, 1fr)); }
+    .bays .bay, .bays.top .bay, .bays.bottom .bay { border-bottom: 2px solid var(--paint); border-top: none; flex-direction: column; }
+    .aisle { display: none; }
+    .directory .totals { margin-left: 0; width: 100%; }
+    .sheet { padding: 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bay.just-parked .plate { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="top-inner">
+    <div class="brand">
+      <div class="p-sign" aria-hidden="true">P</div>
+      <div>
+        <h1>Smart Parking Management System</h1>
+        <p>Parking desk for 4 levels and 80 bays</p>
+      </div>
+    </div>
+
+    <ul class="directory" id="directory" aria-label="Free bays per level"></ul>
+
+    <div class="tabs" role="tablist" aria-label="Menu">
+      <button role="tab" aria-selected="true" aria-controls="entry" data-tab="entry">Vehicle entry</button>
+      <button role="tab" aria-selected="false" aria-controls="slots" data-tab="slots">Slot map</button>
+      <button role="tab" aria-selected="false" aria-controls="exit" data-tab="exit">Vehicle exit</button>
+      <button role="tab" aria-selected="false" aria-controls="search" data-tab="search">Search vehicle</button>
+      <button role="tab" aria-selected="false" aria-controls="records" data-tab="records">Records</button>
+      <button role="tab" aria-selected="false" aria-controls="export" data-tab="export">Export to Excel</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="panel" id="entry" role="tabpanel">
+    <h2>Vehicle entry</h2>
+    <p class="lead">The vehicle gets the first free bay on the level you choose.</p>
+    <div class="sheet">
+      <div class="field">
+        <label for="entryPlate">Plate number <span class="hint">Up to 10 characters, no spaces</span></label>
+        <input type="text" id="entryPlate" placeholder="e.g. LEA-1234" autocomplete="off">
+      </div>
+
+      <div class="field" role="radiogroup" aria-labelledby="typeLabel">
+        <span class="label" id="typeLabel">Vehicle type</span>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="entryType" value="0"><span>Bike<small>Rs. 50</small></span></label>
+          <label class="choice"><input type="radio" name="entryType" value="1"><span>Car<small>Rs. 100</small></span></label>
+          <label class="choice"><input type="radio" name="entryType" value="2"><span>Van<small>Rs. 150</small></span></label>
+        </div>
+      </div>
+
+      <div class="field" role="radiogroup" aria-labelledby="areaLabel">
+        <span class="label" id="areaLabel">Level</span>
+        <div class="choices" id="areaChoices"></div>
+      </div>
+
+      <button class="btn" id="entryBtn">Park vehicle</button>
+      <div class="msg" id="entryMsg" role="status" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="slots" role="tabpanel" hidden>
+    <h2>Slot map</h2>
+    <p class="lead" id="slotTotal"></p>
+    <div id="slotMap"></div>
+  </section>
+
+  <section class="panel" id="exit" role="tabpanel" hidden>
+    <h2>Vehicle exit</h2>
+    <p class="lead">Find the vehicle, ask about shopping, then complete the exit to print the receipt.</p>
+    <div class="two-col">
+      <div class="sheet">
+        <div class="field">
+          <label for="exitPlate">Plate number</label>
+          <input type="text" id="exitPlate" placeholder="e.g. LEA-1234" autocomplete="off">
+        </div>
+        <button class="btn quiet" id="findBtn">Find vehicle</button>
+        <div class="msg" id="exitMsg" role="status" aria-live="polite"></div>
+
+        <div class="found" id="exitInfo" hidden>
+          <p id="exitDetails"></p>
+          <div class="field" role="radiogroup" aria-labelledby="shopLabel">
+            <span class="label" id="shopLabel">Did the customer shop at the mall?</span>
+            <div class="choices">
+              <label class="choice"><input type="radio" name="shopped" value="Y"><span>Yes<small>20% off</small></span></label>
+              <label class="choice"><input type="radio" name="shopped" value="N"><span>No<small>Full fee</small></span></label>
+            </div>
+          </div>
+          <button class="btn" id="exitBtn">Complete exit</button>
+        </div>
+      </div>
+
+      <div class="ticket" id="receipt" hidden aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="search" role="tabpanel" hidden>
+    <h2>Search vehicle</h2>
+    <p class="lead">Shows every visit for a plate, including vehicles that have already left.</p>
+    <div class="sheet">
+      <div class="field">
+        <label for="searchPlate">Plate number</label>
+        <input type="text" id="searchPlate" placeholder="e.g. LEA-1234" autocomplete="off">
+      </div>
+      <button class="btn" id="searchBtn">Search</button>
+      <div class="msg" id="searchMsg" role="status" aria-live="polite"></div>
+      <div class="results" id="searchResults"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="records" role="tabpanel" hidden>
+    <h2>Records</h2>
+    <p class="lead">Every entry this session. Revenue counts only vehicles that have paid and left.</p>
+    <div class="sheet" id="recordsBody"></div>
+  </section>
+
+  <section class="panel" id="export" role="tabpanel" hidden>
+    <h2>Export to Excel</h2>
+    <p class="lead">Move this session's records into a spreadsheet.</p>
+    <div class="sheet" id="exportBody"></div>
+  </section>
+
+</main>
+
+<script>
+  // ===== Settings (same as the C++ version) =====
+  const AREAS = 4;
+  const SLOTS = 20;
+  const TOTAL_SLOTS = AREAS * SLOTS;
+  const MAX_RECORDS = 500;
+
+  const areaNames = ["Ground Floor", "Basement 1", "Basement 2", "Rooftop"];
+  const areaColors = ["var(--level-0)", "var(--level-1)", "var(--level-2)", "var(--level-3)"];
+  const typeNames = ["Bike", "Car", "Van"];
+  const baseFee = [50, 100, 150];
+
+  // ===== Parking lot: 2D array of plates ("" = free) and free bays per level =====
+  const slotPlate = [];
+  const freeSlots = [];
+  for (let a = 0; a < AREAS; a++) {
+    slotPlate.push(new Array(SLOTS).fill(""));
+    freeSlots.push(SLOTS);
+  }
+
+  // ===== Records: parallel arrays, same index = one vehicle =====
+  const recPlate = [], recType = [], recArea = [], recSlot = [], recFee = [], recParked = [];
+  let recCount = 0;
+  let parkedCount = 0;
+  let lastParked = null;
+
+  // Returns the record index of a vehicle that is still parked, or -1
+  function findParked(plate) {
+    for (let i = 0; i < recCount; i++) {
+      if (recParked[i] && recPlate[i] === plate) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  // ===== Helpers =====
+  const $ = (id) => document.getElementById(id);
+  const money = (n) => "Rs. " + n.toFixed(2);
+  const safe = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const plateTag = (p) => '<span class="plate">' + safe(p) + "</span>";
+
+  function showMsg(id, text, type) {
+    $(id).textContent = text;
+    $(id).className = "msg " + type;
+  }
+
+  function clearMsg(id) {
+    $(id).textContent = "";
+    $(id).className = "msg";
+  }
+
+  function totalRevenue() {
+    let sum = 0;
+    for (let i = 0; i < recCount; i++) {
+      if (!recParked[i]) sum += recFee[i];
+    }
+    return sum;
+  }
+
+  function drawDirectory() {
+    let html = "";
+    for (let a = 0; a < AREAS; a++) {
+      html += '<li><span class="swatch" style="background:' + areaColors[a] + '"></span>'
+            + areaNames[a] + " <strong>" + (freeSlots[a] === 0 ? "Full" : freeSlots[a] + " free") + "</strong></li>";
+    }
+    html += '<li class="totals"><strong>' + parkedCount + "</strong>&nbsp;of " + TOTAL_SLOTS
+          + " bays taken, <strong>" + money(totalRevenue()) + "</strong>&nbsp;collected</li>";
+    $("directory").innerHTML = html;
+  }
+
+  function drawAreaChoices() {
+    const checked = document.querySelector('input[name="entryArea"]:checked');
+    const keep = checked ? checked.value : null;
+    let html = "";
+    for (let a = 0; a < AREAS; a++) {
+      const full = freeSlots[a] === 0;
+      html += '<label class="choice level"><input type="radio" name="entryArea" value="' + a + '"'
+            + (full ? " disabled" : "") + (String(a) === keep && !full ? " checked" : "") + ">"
+            + '<span style="border-left-color:' + areaColors[a] + '">' + areaNames[a]
+            + "<small>" + (full ? "Full" : freeSlots[a] + " free") + "</small></span></label>";
+    }
+    $("areaChoices").innerHTML = html;
+  }
+
+  // ===== 1. Vehicle entry =====
+  function vehicleEntry() {
+    clearMsg("entryMsg");
+
+    if (parkedCount === TOTAL_SLOTS) {
+      showMsg("entryMsg", "Sorry! The parking is full right now...", "error");
+      return;
+    }
+    if (recCount === MAX_RECORDS) {
+      showMsg("entryMsg", "Sorry! No more records can be saved... Please export and restart.", "error");
+      return;
+    }
+
+    const plate = $("entryPlate").value.trim().toUpperCase();
+    if (plate === "" || plate.includes(" ")) {
+      showMsg("entryMsg", "Wrong! Enter a plate number with no spaces... Try again..", "error");
+      return;
+    }
+    if (plate.length > 10) {
+      showMsg("entryMsg", "Wrong! Plate number can't be more than 10 characters... Try again..", "error");
+      return;
+    }
+    if (findParked(plate) !== -1) {
+      showMsg("entryMsg", "This vehicle is already parked inside.", "error");
+      return;
+    }
+
+    const typeInput = document.querySelector('input[name="entryType"]:checked');
+    if (!typeInput) {
+      showMsg("entryMsg", "Wrong! Choose a vehicle type... Try again..", "error");
+      return;
+    }
+    const type = Number(typeInput.value);
+
+    const areaInput = document.querySelector('input[name="entryArea"]:checked');
+    if (!areaInput) {
+      showMsg("entryMsg", "Wrong! Choose a level... Try again..", "error");
+      return;
+    }
+    const area = Number(areaInput.value);
+    if (freeSlots[area] === 0) {
+      showMsg("entryMsg", "Wrong! This area is full... Try again..", "error");
+      return;
+    }
+
+    let slot = 0;
+    while (slotPlate[area][slot] !== "") {
+      slot++;
+    }
+
+    slotPlate[area][slot] = plate;
+    freeSlots[area]--;
+    parkedCount++;
+
+    recPlate[recCount] = plate;
+    recType[recCount] = type;
+    recArea[recCount] = area;
+    recSlot[recCount] = slot;
+    recFee[recCount] = 0;
+    recParked[recCount] = true;
+    recCount++;
+
+    lastParked = { area: area, slot: slot };
+    showMsg("entryMsg", plate + " has been parked at " + areaNames[area] + ", Slot " + (slot + 1) + ".", "ok");
+    $("entryPlate").value = "";
+    typeInput.checked = false;
+    refreshAll();
+    $("entryPlate").focus();
+  }
+
+  // ===== 2. Slot map =====
+  function bayHtml(a, s) {
+    const plate = slotPlate[a][s];
+    const fresh = lastParked && lastParked.area === a && lastParked.slot === s;
+    return '<div class="bay' + (fresh ? " just-parked" : "") + '" aria-label="Slot ' + (s + 1) + ", "
+         + (plate === "" ? "free" : plate) + '">'
+         + '<span class="no">' + (s + 1) + "</span>"
+         + (plate === "" ? "<span></span>" : plateTag(plate))
+         + "</div>";
+  }
+
+  function displaySlots() {
+    const half = SLOTS / 2;
+    let html = "";
+    for (let a = 0; a < AREAS; a++) {
+      html += '<div class="level-block">'
+            + '<div class="level-head"><span class="level-tag" style="background:' + areaColors[a] + '"></span>'
+            + "<h3>" + areaNames[a] + "</h3><p>" + freeSlots[a] + " of " + SLOTS + " free</p></div>"
+            + '<div class="lot"><div class="bays top">';
+      for (let s = 0; s < half; s++) html += bayHtml(a, s);
+      html += '</div><div class="aisle" aria-hidden="true"><span></span><em>Driving lane</em><span></span></div>'
+            + '<div class="bays bottom">';
+      for (let s = half; s < SLOTS; s++) html += bayHtml(a, s);
+      html += "</div></div></div>";
+    }
+    $("slotMap").innerHTML = html;
+    $("slotTotal").textContent = "Total parked: " + parkedCount + " out of " + TOTAL_SLOTS + ". Bays fill from 1 upward on each level.";
+  }
+
+  // ===== 3. Vehicle exit =====
+  let exitIndex = -1;
+
+  function findForExit() {
+    clearMsg("exitMsg");
+    $("exitInfo").hidden = true;
+    exitIndex = -1;
+
+    if (parkedCount === 0) {
+      showMsg("exitMsg", "There are no vehicles parked right now.", "error");
+      return;
+    }
+
+    const plate = $("exitPlate").value.trim().toUpperCase();
+    const i = findParked(plate);
+    if (i === -1) {
+      showMsg("exitMsg", "This vehicle is not parked here...", "error");
+      return;
+    }
+
+    exitIndex = i;
+    $("exitDetails").innerHTML = plateTag(recPlate[i]) + " is a " + typeNames[recType[i]].toLowerCase()
+      + " in " + areaNames[recArea[i]] + ", Slot " + (recSlot[i] + 1) + ". Base fee " + money(baseFee[recType[i]]) + ".";
+    document.querySelectorAll('input[name="shopped"]').forEach(r => r.checked = false);
+    $("exitInfo").hidden = false;
+  }
+
+  function vehicleExit() {
+    const i = exitIndex;
+    if (i === -1 || !recParked[i]) return;
+
+    const shoppedInput = document.querySelector('input[name="shopped"]:checked');
+    if (!shoppedInput) {
+      showMsg("exitMsg", "Wrong! Please choose Yes or No... Try again..", "error");
+      return;
+    }
+    clearMsg("exitMsg");
+    const shopped = shoppedInput.value;
+
+    const fee = baseFee[recType[i]];
+    const discount = (shopped === "Y") ? (fee * 0.2) : 0;
+    const total = fee - discount;
+
+    recFee[i] = total;
+    recParked[i] = false;
+    slotPlate[recArea[i]][recSlot[i]] = "";
+    freeSlots[recArea[i]]++;
+    parkedCount--;
+
+    $("receipt").innerHTML =
+        "<h3>RECEIPT</h3>"
+      + line("Plate", safe(recPlate[i]))
+      + line("Type", typeNames[recType[i]])
+      + line("Area", areaNames[recArea[i]])
+      + line("Slot", recSlot[i] + 1)
+      + line("Fee", money(fee))
+      + line("Discount", money(discount))
+      + '<div class="line sum"><span>Total</span><span>' + money(total) + "</span></div>"
+      + '<p class="bye">Thank you. Drive safely.</p>';
+    $("receipt").hidden = false;
+    $("exitInfo").hidden = true;
+    $("exitPlate").value = "";
+    exitIndex = -1;
+    refreshAll();
+  }
+
+  function line(label, value) {
+    return '<div class="line"><span>' + label + "</span><span>" + value + "</span></div>";
+  }
+
+  // ===== 4. Search vehicle =====
+  function lookupVehicle() {
+    clearMsg("searchMsg");
+    const plate = $("searchPlate").value.trim().toUpperCase();
+    let html = "";
+    let found = false;
+
+    for (let i = 0; i < recCount; i++) {
+      if (recPlate[i] === plate) {
+        found = true;
+        html += '<dl class="visit">'
+              + "<dt>Plate</dt><dd>" + plateTag(recPlate[i]) + "</dd>"
+              + "<dt>Type</dt><dd>" + typeNames[recType[i]] + "</dd>"
+              + "<dt>Area</dt><dd>" + areaNames[recArea[i]] + ", Slot " + (recSlot[i] + 1) + "</dd>"
+              + "<dt>Status</dt><dd>" + (recParked[i] ? '<span class="status-parked">Parked</span>' : "Exited") + "</dd>";
+        if (!recParked[i]) {
+          html += "<dt>Paid</dt><dd>" + money(recFee[i]) + "</dd>";
+        }
+        html += "</dl>";
+      }
+    }
+
+    $("searchResults").innerHTML = html;
+    if (!found) {
+      showMsg("searchMsg", "No record found for " + plate + "...", "error");
+    }
+  }
+
+  // ===== 5. Records =====
+  function viewRecords() {
+    if (recCount === 0) {
+      $("recordsBody").innerHTML = '<p class="empty">There are no records yet. Park a vehicle to start the session.</p>';
+      return;
+    }
+
+    let revenue = 0;
+    let bikes = 0, cars = 0, vans = 0;
+    let rows = "";
+
+    for (let i = 0; i < recCount; i++) {
+      rows += "<tr><td>" + plateTag(recPlate[i]) + "</td><td>" + typeNames[recType[i]] + "</td>"
+            + '<td><span class="dot" style="background:' + areaColors[recArea[i]] + '"></span>' + areaNames[recArea[i]] + "</td>"
+            + '<td class="num">' + (recSlot[i] + 1) + "</td>";
+      if (recParked[i]) {
+        rows += '<td class="num">-</td><td><span class="status-parked">Parked</span></td></tr>';
+      } else {
+        rows += '<td class="num">' + recFee[i].toFixed(2) + "</td><td>Exited</td></tr>";
+        revenue += recFee[i];
+        if (recType[i] === 0) {
+          bikes++;
+        } else if (recType[i] === 1) {
+          cars++;
+        } else {
+          vans++;
+        }
+      }
+    }
+
+    $("recordsBody").innerHTML =
+        '<div class="figures">'
+      + '<div class="money"><strong>' + money(revenue) + "</strong>Total revenue</div>"
+      + "<div><strong>" + parkedCount + "</strong>Parked right now</div>"
+      + "<div><strong>" + bikes + "</strong>Bikes exited</div>"
+      + "<div><strong>" + cars + "</strong>Cars exited</div>"
+      + "<div><strong>" + vans + "</strong>Vans exited</div>"
+      + "</div>"
+      + '<div class="table-wrap"><table><thead><tr><th>Plate</th><th>Type</th><th>Area</th>'
+      + '<th class="num">Slot</th><th class="num">Fee (Rs.)</th><th>Status</th></tr></thead><tbody>'
+      + rows + "</tbody></table></div>";
+  }
+
+  // ===== 6. Export to Excel =====
+  function exportRecords() {
+    if (recCount === 0) {
+      $("exportBody").innerHTML = '<p class="empty">There are no records to export yet.</p>';
+      return;
+    }
+
+    let text = "Plate;Type;Area;Slot;Fee;Status\n";
+    let totalSales = 0;
+    for (let i = 0; i < recCount; i++) {
+      text += recPlate[i] + ";" + typeNames[recType[i]] + ";" + areaNames[recArea[i]] + ";" + (recSlot[i] + 1) + ";";
+      if (recParked[i]) {
+        text += "-;Parked\n";
+      } else {
+        text += recFee[i].toFixed(2) + ";Exited\n";
+        totalSales += recFee[i];
+      }
+    }
+    text += "Total Sales;;;;" + totalSales.toFixed(2) + ";";
+
+    $("exportBody").innerHTML =
+        '<ol class="steps"><li>Copy the text below.</li><li>Paste it into cell A1 in Excel.</li>'
+      + "<li>Go to Data, then Text to Columns, choose Delimited, and tick Semicolon.</li></ol>"
+      + '<textarea id="exportText" readonly aria-label="Export text"></textarea>'
+      + '<button class="btn" id="copyBtn">Copy text</button>'
+      + '<div class="msg" id="copyMsg" role="status" aria-live="polite"></div>';
+    $("exportText").value = text;
+    $("copyBtn").addEventListener("click", copyExport);
+  }
+
+  function copyExport() {
+    const box = $("exportText");
+    box.select();
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(box.value)
+        .then(() => showMsg("copyMsg", "Copied. Paste it into Excel.", "ok"))
+        .catch(() => showMsg("copyMsg", "Copy was blocked. The text is selected, so press Ctrl+C.", "error"));
+    } else {
+      document.execCommand("copy");
+      showMsg("copyMsg", "Copied. Paste it into Excel.", "ok");
+    }
+  }
+
+  // ===== Page setup =====
+  function refreshAll() {
+    drawDirectory();
+    drawAreaChoices();
+    displaySlots();
+    viewRecords();
+    exportRecords();
+  }
+
+  const tabs = document.querySelectorAll('[role="tab"]');
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      tabs.forEach(t => {
+        t.setAttribute("aria-selected", "false");
+        $(t.dataset.tab).hidden = true;
+      });
+      tab.setAttribute("aria-selected", "true");
+      $(tab.dataset.tab).hidden = false;
+      refreshAll();
+      lastParked = null;
+    });
+  });
+
+  $("entryBtn").addEventListener("click", vehicleEntry);
+  $("findBtn").addEventListener("click", findForExit);
+  $("exitBtn").addEventListener("click", vehicleExit);
+  $("searchBtn").addEventListener("click", lookupVehicle);
+
+  $("entryPlate").addEventListener("keydown", e => { if (e.key === "Enter") vehicleEntry(); });
+  $("exitPlate").addEventListener("keydown", e => { if (e.key === "Enter") findForExit(); });
+  $("searchPlate").addEventListener("keydown", e => { if (e.key === "Enter") lookupVehicle(); });
+
+  refreshAll();
+</script>
+</body>
+</html>
